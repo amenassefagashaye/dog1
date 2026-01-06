@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>አሰፋ ዲጂታል ቢንጎ ጨዋታ</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0d47a1, #1a237e);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+        }
+        .game-title {
+            font-size: 28px;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid #ffd700;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 150px;
+            text-align: center;
+        }
+        .tab.active {
+            background: #ffd700;
+            color: #0d47a1;
+            font-weight: bold;
+        }
+        .content {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #ffd700;
+            min-height: 400px;
+        }
+        .hidden {
+            display: none;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .cell {
+            aspect-ratio: 1;
+            background: white;
+            color: #333;
+            border: 2px solid #000;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .cell.marked {
+            background: #28a745;
+            color: white;
+            transform: scale(0.95);
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: #ffd700;
+            color: #0d47a1;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 120px;
+        }
+        button:hover {
+            transform: scale(1.05);
+        }
+        button:active {
+            transform: scale(0.95);
+        }
+        .info-panel {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid #28a745;
+        }
+        .players-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .player-item {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+        }
+        .admin-panel {
+            background: rgba(220, 53, 69, 0.2);
+            border: 2px solid #dc3545;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        .admin-only {
+            display: none;
+        }
+        .admin-active .admin-only {
+            display: block;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 2px solid #ffd700;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #ffd700;
+            display: none;
+            z-index: 1000;
+            max-width: 300px;
+        }
+        .notification.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .stat-item {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            border: 1px solid #ffd700;
+        }
+        .winner-announcement {
+            background: linear-gradient(45deg, #ffd700, #28a745);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .connection-status {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.7);
+        }
+        .connected { color: #28a745; }
+        .disconnected { color: #dc3545; }
+        @media (max-width: 600px) {
+            .tabs { flex-direction: column; }
+            .board { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+            .cell { font-size: 14px; }
+            .controls { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <!-- Admin Check -->
+        <script>
+            const urlParams = new URLSearchParams(window.location.search);
+            const isAdmin = urlParams.get('admin') === 'true';
+            if (isAdmin) {
+                document.body.classList.add('admin-active');
+            }
+        </script>
+
+        <div class="header">
+            <h1 class="game-title">አሰፋ ዲጂታል ቢንጎ ጨዋታ</h1>
+            <p>Assefa Gashaye Birhanie Digital Bingo Game</p>
+            <div class="connection-status" id="connectionStatus">
+                <span id="statusText">Connecting...</span>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('lobby')">Lobby</div>
+            <div class="tab" onclick="showTab('game')">Game Board</div>
+            <div class="tab" onclick="showTab('players')">Players</div>
+            <div class="tab" onclick="showTab('admin')" id="adminTab">Admin</div>
+            <div class="tab" onclick="showTab('help')">Help</div>
+        </div>
+
+        <!-- Lobby Tab -->
+        <div class="content" id="lobbyTab">
+            <h2>Welcome to Digital Bingo</h2>
+            <div class="info-panel">
+                <h3>Game Rules:</h3>
+                <ul>
+                    <li>Each player gets a unique 5x5 bingo card</li>
+                    <li>Numbers are called randomly</li>
+                    <li>Mark called numbers on your card</li>
+                    <li>First to complete a row, column, or diagonal wins!</li>
+                </ul>
+            </div>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <h4>Online Players</h4>
+                    <p id="onlineCount">0</p>
+                </div>
+                <div class="stat-item">
+                    <h4>Active Games</h4>
+                    <p id="activeGames">0</p>
+                </div>
+                <div class="stat-item">
+                    <h4>Total Wins</h4>
+                    <p id="totalWins">0</p>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button onclick="joinGame()">Join Game</button>
+                <button onclick="showTab('game')">Spectate</button>
+            </div>
+
+            <div class="admin-only">
+                <div class="admin-panel">
+                    <h3>Admin Controls</h3>
+                    <button onclick="startGame()" id="startBtn">Start New Game</button>
+                    <button onclick="resetGame()">Reset Current Game</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Board Tab -->
+        <div class="content hidden" id="gameTab">
+            <h2>Your Bingo Card</h2>
+            <div id="playerInfo"></div>
+            <div class="board" id="bingoBoard"></div>
+            
+            <div class="info-panel">
+                <h3>Called Numbers</h3>
+                <div id="calledNumbers">None yet</div>
+            </div>
+
+            <div class="controls">
+                <button onclick="markNumber()" id="markBtn">Auto-Mark Next</button>
+                <button onclick="claimWin()" id="claimBtn">Claim Win!</button>
+                <button onclick="leaveGame()">Leave Game</button>
+            </div>
+
+            <div class="winner-announcement hidden" id="winnerAnnouncement">
+                <h2>🎉 BINGO! 🎉</h2>
+                <p id="winnerName"></p>
+                <p>Winning Pattern: <span id="winPattern"></span></p>
+            </div>
+        </div>
+
+        <!-- Players Tab -->
+        <div class="content hidden" id="playersTab">
+            <h2>Online Players</h2>
+            <div class="players-list" id="playersList"></div>
+            
+            <div class="info-panel">
+                <h3>Recent Winners</h3>
+                <div id="winnersList"></div>
+            </div>
+        </div>
+
+        <!-- Admin Tab -->
+        <div class="content hidden" id="adminTabContent">
+            <div class="admin-panel">
+                <h2>Administration Panel</h2>
+                
+                <div class="controls">
+                    <button onclick="callNumber()">Call Next Number</button>
+                    <button onclick="forceEndGame()">Force End Game</button>
+                    <button onclick="clearAllPlayers()">Clear All Players</button>
+                </div>
+
+                <h3>Game Settings</h3>
+                <select id="gameType">
+                    <option value="75ball">75-Ball Bingo</option>
+                    <option value="90ball">90-Ball Bingo</option>
+                    <option value="30ball">30-Ball Bingo</option>
+                </select>
+
+                <input type="number" id="maxPlayers" placeholder="Max Players (2-100)" min="2" max="100" value="50">
+
+                <h3>System Status</h3>
+                <div id="systemStatus">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Help Tab -->
+        <div class="content hidden" id="helpTab">
+            <h2>How to Play</h2>
+            <div class="info-panel">
+                <h3>Basic Rules:</h3>
+                <ol>
+                    <li>Click "Join Game" to get a bingo card</li>
+                    <li>Listen for called numbers</li>
+                    <li>Mark matching numbers on your card</li>
+                    <li>Complete a line (row, column, or diagonal)</li>
+                    <li>Click "Claim Win!" to verify your win</li>
+                </ol>
+            </div>
+            
+            <h3>Winning Patterns:</h3>
+            <ul>
+                <li><strong>Single Line:</strong> Complete any row, column, or diagonal</li>
+                <li><strong>Four Corners:</strong> Mark all four corner cells</li>
+                <li><strong>Full House:</strong> Mark every cell on your card</li>
+            </ul>
+        </div>
+
+        <!-- Notification -->
+        <div class="notification" id="notification"></div>
+    </div>
+
+    <script>
+        // WebSocket connection
+        let ws = null;
+        let playerId = null;
+        let gameState = {
+            isAdmin: false,
+            connected: false,
+            inGame: false,
+            playerName: '',
+            bingoCard: [],
+            markedNumbers: new Set(),
+            calledNumbers: [],
+            players: [],
+            currentGame: null
+        };
+
+        // Initialize
+        function init() {
+            connectWebSocket();
+            setupEventListeners();
+            updateUI();
+            
+            // Check if admin
+            const urlParams = new URLSearchParams(window.location.search);
+            gameState.isAdmin = urlParams.get('admin') === 'true';
+            
+            if (gameState.isAdmin) {
+                document.getElementById('adminTab').style.display = 'block';
+                document.body.classList.add('admin-active');
+            }
+        }
+
+        // WebSocket connection
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+            const host = window.location.host;
+            
+            ws = new WebSocket(`${protocol}${host}/ws`);
+            
+            ws.onopen = () => {
+                gameState.connected = true;
+                updateConnectionStatus('Connected', 'connected');
+                
+                // Send initialization
+                const initMsg = {
+                    type: 'init',
+                    isAdmin: gameState.isAdmin,
+                    timestamp: Date.now()
+                };
+                ws.send(JSON.stringify(initMsg));
+            };
+            
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleMessage(data);
+                } catch (e) {
+                    console.error('Error parsing message:', e);
+                }
+            };
+            
+            ws.onclose = () => {
+                gameState.connected = false;
+                updateConnectionStatus('Disconnected', 'disconnected');
+                
+                // Try to reconnect after 3 seconds
+                setTimeout(connectWebSocket, 3000);
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                showNotification('Connection error. Trying to reconnect...');
+            };
+        }
+
+        // Handle incoming messages
+        function handleMessage(data) {
+            switch(data.type) {
+                case 'player_id':
+                    playerId = data.playerId;
+                    gameState.playerName = data.name || `Player_${playerId.substring(0, 4)}`;
+                    break;
+                    
+                case 'game_state':
+                    updateGameState(data.state);
+                    break;
+                    
+                case 'player_joined':
+                    gameState.players = data.players;
+                    updatePlayersList();
+                    showNotification(`${data.playerName} joined the game`);
+                    break;
+                    
+                case 'player_left':
+                    gameState.players = data.players;
+                    updatePlayersList();
+                    showNotification(`${data.playerName} left the game`);
+                    break;
+                    
+                case 'number_called':
+                    gameState.calledNumbers.push(data.number);
+                    updateCalledNumbers();
+                    showNotification(`Number called: ${data.number}`);
+                    
+                    // Auto-mark if player has this number
+                    if (gameState.bingoCard.flat().includes(data.number)) {
+                        gameState.markedNumbers.add(data.number);
+                        updateBoard();
+                    }
+                    break;
+                    
+                case 'winner':
+                    showWinner(data);
+                    break;
+                    
+                case 'game_started':
+                    showNotification('Game started! Numbers will be called soon.');
+                    if (data.card) {
+                        gameState.bingoCard = data.card;
+                        generateBoard();
+                    }
+                    break;
+                    
+                case 'game_ended':
+                    showNotification('Game ended. ' + (data.winner ? `${data.winner} won!` : 'No winner.'));
+                    resetPlayerGame();
+                    break;
+                    
+                case 'system_stats':
+                    updateSystemStats(data.stats);
+                    break;
+                    
+                case 'error':
+                    showNotification('Error: ' + data.message);
+                    break;
+            }
+            
+            updateUI();
+        }
+
+        // Send message to server
+        function sendMessage(type, data = {}) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                const message = {
+                    type,
+                    playerId,
+                    timestamp: Date.now(),
+                    ...data
+                };
+                
+                if (gameState.isAdmin) {
+                    message.admin = true;
+                }
+                
+                ws.send(JSON.stringify(message));
+            } else {
+                showNotification('Not connected to server');
+            }
+        }
+
+        // UI Functions
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + 'Tab').classList.remove('hidden');
+            
+            // Set active tab
+            document.querySelector(`.tab[onclick="showTab('${tabName}')"]`).classList.add('active');
+            
+            // Special handling for admin tab
+            if (tabName === 'admin' && !gameState.isAdmin) {
+                showTab('lobby');
+                showNotification('Admin access required');
+            }
+        }
+
+        function updateUI() {
+            // Update online count
+            document.getElementById('onlineCount').textContent = gameState.players.length;
+            
+            // Update connection status
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.className = `connection-status ${gameState.connected ? 'connected' : 'disconnected'}`;
+            document.getElementById('statusText').textContent = gameState.connected ? 'Connected' : 'Disconnected';
+            
+            // Update player info
+            document.getElementById('playerInfo').innerHTML = gameState.inGame ? 
+                `<p>Playing as: <strong>${gameState.playerName}</strong></p>` :
+                '<p>Not in a game</p>';
+            
+            // Update button states
+            document.getElementById('startBtn').disabled = !gameState.isAdmin;
+        }
+
+        function updateGameState(state) {
+            gameState.currentGame = state.game;
+            gameState.players = state.players || [];
+            gameState.calledNumbers = state.calledNumbers || [];
+            
+            document.getElementById('activeGames').textContent = state.game ? '1' : '0';
+            document.getElementById('totalWins').textContent = state.totalWins || '0';
+            
+            updatePlayersList();
+            updateCalledNumbers();
+        }
+
+        function updatePlayersList() {
+            const list = document.getElementById('playersList');
+            list.innerHTML = '';
+            
+            gameState.players.forEach(player => {
+                const div = document.createElement('div');
+                div.className = 'player-item';
+                div.innerHTML = `
+                    <span>${player.name}</span>
+                    <span>${player.inGame ? '🎮 Playing' : '👀 Spectating'}</span>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function updateCalledNumbers() {
+            const el = document.getElementById('calledNumbers');
+            if (gameState.calledNumbers.length > 0) {
+                el.textContent = gameState.calledNumbers.join(', ');
+            } else {
+                el.textContent = 'None yet';
+            }
+        }
+
+        function generateBoard() {
+            const board = document.getElementById('bingoBoard');
+            board.innerHTML = '';
+            
+            if (!gameState.bingoCard || gameState.bingoCard.length === 0) {
+                board.innerHTML = '<p>No card assigned yet</p>';
+                return;
+            }
+            
+            // Generate 5x5 board
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    const number = gameState.bingoCard[row][col];
+                    cell.textContent = number;
+                    cell.dataset.number = number;
+                    
+                    if (gameState.markedNumbers.has(number)) {
+                        cell.classList.add('marked');
+                    }
+                    
+                    cell.onclick = () => toggleMark(number, cell);
+                    
+                    board.appendChild(cell);
+                }
+            }
+        }
+
+        function updateBoard() {
+            document.querySelectorAll('.cell').forEach(cell => {
+                const num = parseInt(cell.dataset.number);
+                if (gameState.markedNumbers.has(num)) {
+                    cell.classList.add('marked');
+                } else {
+                    cell.classList.remove('marked');
+                }
+            });
+        }
+
+        function toggleMark(number, cell) {
+            if (gameState.markedNumbers.has(number)) {
+                gameState.markedNumbers.delete(number);
+                cell.classList.remove('marked');
+            } else {
+                gameState.markedNumbers.add(number);
+                cell.classList.add('marked');
+            }
+        }
+
+        // Game Actions
+        function joinGame() {
+            const name = prompt('Enter your name:', gameState.playerName);
+            if (name && name.trim()) {
+                gameState.playerName = name.trim();
+                sendMessage('join', { name: gameState.playerName });
+                gameState.inGame = true;
+                showTab('game');
+                showNotification(`Joined game as ${gameState.playerName}`);
+            }
+        }
+
+        function leaveGame() {
+            if (confirm('Leave current game?')) {
+                sendMessage('leave');
+                gameState.inGame = false;
+                gameState.bingoCard = [];
+                gameState.markedNumbers.clear();
+                showTab('lobby');
+                showNotification('Left the game');
+            }
+        }
+
+        function markNumber() {
+            if (gameState.calledNumbers.length > 0) {
+                const lastCalled = gameState.calledNumbers[gameState.calledNumbers.length - 1];
+                if (!gameState.markedNumbers.has(lastCalled)) {
+                    gameState.markedNumbers.add(lastCalled);
+                    updateBoard();
+                    showNotification(`Marked number ${lastCalled}`);
+                }
+            }
+        }
+
+        function claimWin() {
+            if (gameState.markedNumbers.size < 5) {
+                showNotification('Need at least 5 marked numbers to win');
+                return;
+            }
+            
+            // Check for winning patterns
+            const patterns = checkWinningPatterns();
+            if (patterns.length > 0) {
+                sendMessage('claim_win', { 
+                    patterns: patterns,
+                    markedCount: gameState.markedNumbers.size
+                });
+            } else {
+                showNotification('No winning pattern detected yet');
+            }
+        }
+
+        function checkWinningPatterns() {
+            const patterns = [];
+            const card = gameState.bingoCard;
+            
+            // Check rows
+            for (let row = 0; row < 5; row++) {
+                let complete = true;
+                for (let col = 0; col < 5; col++) {
+                    if (!gameState.markedNumbers.has(card[row][col])) {
+                        complete = false;
+                        break;
+                    }
+                }
+                if (complete) patterns.push(`row_${row + 1}`);
+            }
+            
+            // Check columns
+            for (let col = 0; col < 5; col++) {
+                let complete = true;
+                for (let row = 0; row < 5; row++) {
+                    if (!gameState.markedNumbers.has(card[row][col])) {
+                        complete = false;
+                        break;
+                    }
+                }
+                if (complete) patterns.push(`col_${col + 1}`);
+            }
+            
+            // Check diagonal (top-left to bottom-right)
+            let diag1 = true;
+            for (let i = 0; i < 5; i++) {
+                if (!gameState.markedNumbers.has(card[i][i])) {
+                    diag1 = false;
+                    break;
+                }
+            }
+            if (diag1) patterns.push('diagonal_1');
+            
+            // Check diagonal (top-right to bottom-left)
+            let diag2 = true;
+            for (let i = 0; i < 5; i++) {
+                if (!gameState.markedNumbers.has(card[i][4 - i])) {
+                    diag2 = false;
+                    break;
+                }
+            }
+            if (diag2) patterns.push('diagonal_2');
+            
+            // Check four corners
+            const corners = [
+                card[0][0], card[0][4],
+                card[4][0], card[4][4]
+            ];
+            if (corners.every(num => gameState.markedNumbers.has(num))) {
+                patterns.push('four_corners');
+            }
+            
+            return patterns;
+        }
+
+        // Admin Functions
+        function startGame() {
+            if (!gameState.isAdmin) {
+                showNotification('Admin access required');
+                return;
+            }
+            
+            const gameType = document.getElementById('gameType').value;
+            const maxPlayers = parseInt(document.getElementById('maxPlayers').value) || 50;
+            
+            sendMessage('start_game', { 
+                gameType,
+                maxPlayers 
+            });
+        }
+
+        function callNumber() {
+            if (!gameState.isAdmin) {
+                showNotification('Admin access required');
+                return;
+            }
+            
+            sendMessage('call_number');
+        }
+
+        function resetGame() {
+            if (!gameState.isAdmin) {
+                showNotification('Admin access required');
+                return;
+            }
+            
+            if (confirm('Reset current game? All players will be removed.')) {
+                sendMessage('reset_game');
+            }
+        }
+
+        function forceEndGame() {
+            if (!gameState.isAdmin) return;
+            if (confirm('Force end current game?')) {
+                sendMessage('end_game');
+            }
+        }
+
+        function clearAllPlayers() {
+            if (!gameState.isAdmin) return;
+            if (confirm('Clear all players from server?')) {
+                sendMessage('clear_players');
+            }
+        }
+
+        // Helper Functions
+        function showWinner(data) {
+            const winnerEl = document.getElementById('winnerAnnouncement');
+            document.getElementById('winnerName').textContent = data.playerName;
+            document.getElementById('winPattern').textContent = data.pattern;
+            winnerEl.classList.remove('hidden');
+            
+            // Auto-hide after 10 seconds
+            setTimeout(() => {
+                winnerEl.classList.add('hidden');
+            }, 10000);
+        }
+
+        function resetPlayerGame() {
+            gameState.inGame = false;
+            gameState.bingoCard = [];
+            gameState.markedNumbers.clear();
+            document.getElementById('bingoBoard').innerHTML = '';
+        }
+
+        function updateSystemStats(stats) {
+            const statusEl = document.getElementById('systemStatus');
+            statusEl.innerHTML = `
+                <p>Uptime: ${stats.uptime}</p>
+                <p>Total Players: ${stats.totalPlayers}</p>
+                <p>Memory Usage: ${stats.memory}</p>
+                <p>Games Played: ${stats.gamesPlayed}</p>
+            `;
+        }
+
+        function showNotification(message, duration = 3000) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+
+        function updateConnectionStatus(text, className) {
+            const statusEl = document.getElementById('connectionStatus');
+            document.getElementById('statusText').textContent = text;
+            statusEl.className = `connection-status ${className}`;
+        }
+
+        function setupEventListeners() {
+            // Auto-reconnect on visibility change
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && !gameState.connected) {
+                    connectWebSocket();
+                }
+            });
+            
+            // Prevent leaving during game
+            window.addEventListener('beforeunload', (e) => {
+                if (gameState.inGame) {
+                    e.preventDefault();
+                    e.returnValue = 'You are in an active game. Are you sure you want to leave?';
+                }
+            });
+        }
+
+        // Initialize on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
